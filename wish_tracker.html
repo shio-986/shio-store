@@ -1,0 +1,1861 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teyvat Wish Tracker — Pelacak Riwayat Gacha Genshin Impact</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Cinzel untuk sentuhan estetika Teyvat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Cinzel', 'serif'],
+          },
+          colors: {
+            teyvat: {
+              bg: '#0c101d',
+              card: '#151c30',
+              cardHover: '#1b243d',
+              surface: '#0f1526',
+              gold: '#e2c07d',
+              goldLight: '#f4dfa8',
+              star5: '#ffb13f',
+              star4: '#b366ff',
+              star3: '#4da6ff',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Kustomisasi scrollbar & efek kilau halus bertema Genshin Impact */
+    body {
+      background-color: #0c101d;
+      color: #e8ecf5;
+      background-image: 
+        radial-gradient(circle at 15% 15%, rgba(226, 192, 125, 0.06) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(77, 166, 255, 0.06) 0%, transparent 45%);
+      min-height: 100vh;
+    }
+    .gold-border {
+      border: 1px solid rgba(226, 192, 125, 0.22);
+    }
+    .gold-border-strong {
+      border: 1px solid rgba(226, 192, 125, 0.45);
+    }
+    .gold-glow {
+      box-shadow: 0 4px 24px -4px rgba(226, 192, 125, 0.12);
+    }
+    .star5-glow {
+      box-shadow: 0 0 18px rgba(255, 177, 63, 0.25);
+    }
+    .star4-glow {
+      box-shadow: 0 0 14px rgba(179, 102, 255, 0.2);
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0c101d;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #25304d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #e2c07d;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-teyvat-gold selection:text-teyvat-bg">
+
+  <!-- Toast / Notifikasi Pengganti alert() -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal Konfirmasi Kustom (Pengganti confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-teyvat-card gold-border-strong rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-10 h-10 rounded-full bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-teyvat-gold">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+        <h3 id="confirmTitle" class="text-lg font-bold text-white">Konfirmasi Tindakan</h3>
+      </div>
+      <p id="confirmMessage" class="text-sm text-slate-300 leading-relaxed mb-6">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+      <div class="flex justify-end gap-3">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">Batal</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navbar / Header Utama -->
+  <header class="sticky top-0 z-30 bg-teyvat-bg/90 backdrop-blur-md border-b border-teyvat-gold/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teyvat-gold/30 to-teyvat-card gold-border-strong flex items-center justify-center shadow-inner">
+          <!-- Ikon Primogem / Bintang 4 Sudut Genshin -->
+          <svg class="w-6 h-6 text-teyvat-gold" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 1L14.8 9.2L23 12L14.8 14.8L12 23L9.2 14.8L1 12L9.2 9.2L12 1Z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display text-lg sm:text-xl font-bold tracking-wide text-teyvat-goldLight">TEYVAT WISH TRACKER</h1>
+          <p class="text-xs text-slate-400">Analisis Pity, Riwayat Gacha &amp; Statistik Permohonan</p>
+        </div>
+      </div>
+
+      <!-- Aksi Cepat Header -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="openActionModal('importModal')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-teyvat-gold to-amber-400 text-teyvat-bg font-semibold text-xs sm:text-sm hover:brightness-110 transition flex items-center gap-1.5 shadow-md">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>Impor / Ekspor</span>
+        </button>
+        <button onclick="openActionModal('manualModal')" class="px-3.5 py-2 rounded-xl bg-teyvat-card hover:bg-teyvat-cardHover gold-border text-teyvat-goldLight font-medium text-xs sm:text-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <span>Tambah Wish</span>
+        </button>
+        <div class="relative group">
+          <button class="p-2 rounded-xl bg-teyvat-card hover:bg-teyvat-cardHover gold-border text-slate-300 transition" title="Pengaturan Data">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          </button>
+          <div class="hidden group-hover:block absolute right-0 mt-1 w-52 bg-teyvat-card gold-border-strong rounded-xl shadow-2xl py-1.5 z-40">
+            <button onclick="promptLoadSampleData()" class="w-full text-left px-4 py-2 text-xs text-slate-200 hover:bg-teyvat-cardHover hover:text-teyvat-gold flex items-center gap-2">
+              <span>✨ Muat Data Contoh</span>
+            </button>
+            <button onclick="promptClearAllData()" class="w-full text-left px-4 py-2 text-xs text-red-400 hover:bg-red-950/40 flex items-center gap-2">
+              <span>🗑️ Hapus Semua Data</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 1. Navigasi Tab Banner -->
+    <section aria-label="Navigasi Tipe Banner">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3" id="bannerTabs">
+        <!-- Diisi oleh JavaScript -->
+      </div>
+    </section>
+
+    <!-- 2. Dasbor Pity & Statistik Real-Time (Per Banner Terpilih) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      
+      <!-- Kartu Pity Utama (Bintang 5 & Bintang 4) -->
+      <div class="lg:col-span-5 bg-teyvat-card gold-border gold-glow rounded-2xl p-5 flex flex-col justify-between space-y-5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span id="activeBannerBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teyvat-gold/15 text-teyvat-gold border border-teyvat-gold/30 mb-1.5">
+              Event Karakter
+            </span>
+            <h2 class="text-lg font-bold text-white">Status Pity Saat Ini</h2>
+          </div>
+          <!-- Indikator Status Rate-On / 50:50 -->
+          <div id="rateStatusBadge" class="px-3 py-1 rounded-xl text-xs font-bold border text-right">
+            50/50 Aktif
+          </div>
+        </div>
+
+        <!-- Pity Bintang 5 -->
+        <div class="bg-teyvat-surface rounded-xl p-4 border border-teyvat-star5/25 star5-glow space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-teyvat-star5 font-bold text-sm flex items-center gap-1">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+                Pity Bintang 5
+              </span>
+            </div>
+            <div class="text-right">
+              <span id="pity5Value" class="text-2xl font-extrabold text-teyvat-star5">0</span>
+              <span id="pity5Max" class="text-xs text-slate-400 font-medium">/ 90</span>
+            </div>
+          </div>
+
+          <!-- Progress Bar Pity 5★ -->
+          <div class="w-full h-3 bg-slate-800/90 rounded-full overflow-hidden p-0.5 relative">
+            <div id="pity5Bar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-teyvat-star5 to-yellow-200 transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs pt-0.5">
+            <span id="pity5ZoneBadge" class="font-semibold text-emerald-400">Zona Aman</span>
+            <span id="pity5Remaining" class="text-slate-400">Sisa 90 pull ke Hard Pity</span>
+          </div>
+        </div>
+
+        <!-- Pity Bintang 4 -->
+        <div class="bg-teyvat-surface rounded-xl p-4 border border-teyvat-star4/25 star4-glow space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-teyvat-star4 font-bold text-sm flex items-center gap-1">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>
+              Pity Bintang 4
+            </span>
+            <div>
+              <span id="pity4Value" class="text-xl font-extrabold text-teyvat-star4">0</span>
+              <span class="text-xs text-slate-400 font-medium">/ 10</span>
+            </div>
+          </div>
+
+          <div class="w-full h-2.5 bg-slate-800/90 rounded-full overflow-hidden p-0.5">
+            <div id="pity4Bar" class="h-full rounded-full bg-gradient-to-r from-purple-600 to-teyvat-star4 transition-all duration-500" style="width: 0%"></div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-400">Jaminan 4★ setiap 10 pull</span>
+            <span id="pity4Remaining" class="text-slate-300 font-medium">Sisa 10 pull</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kartu Ringkasan Statistik & Daftar Lencana Bintang 5 -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+        <!-- 4 Kartu Metrik Ringkas -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-teyvat-card gold-border rounded-2xl p-4">
+            <p class="text-xs text-slate-400 mb-1">Total Wish</p>
+            <p id="statTotalPulls" class="text-xl sm:text-2xl font-bold text-white">0</p>
+            <p id="statTotal5Star" class="text-[11px] text-teyvat-star5 mt-1 font-medium">0 Bintang 5</p>
+          </div>
+          <div class="bg-teyvat-card gold-border rounded-2xl p-4">
+            <p class="text-xs text-slate-400 mb-1">Primogem Terpakai</p>
+            <p id="statPrimogems" class="text-xl sm:text-2xl font-bold text-teyvat-goldLight">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">160 Primo / Wish</p>
+          </div>
+          <div class="bg-teyvat-card gold-border rounded-2xl p-4">
+            <p class="text-xs text-slate-400 mb-1">Rata-Rata Pity 5★</p>
+            <p id="statAvgPity" class="text-xl sm:text-2xl font-bold text-emerald-400">-</p>
+            <p id="statAvgLabel" class="text-[11px] text-slate-400 mt-1">Belum ada 5★</p>
+          </div>
+          <div class="bg-teyvat-card gold-border rounded-2xl p-4">
+            <p class="text-xs text-slate-400 mb-1">Menang 50/50</p>
+            <p id="statWinRate" class="text-xl sm:text-2xl font-bold text-sky-400">-</p>
+            <p id="statWinDetail" class="text-[11px] text-slate-400 mt-1">0 Menang / 0 Kalah</p>
+          </div>
+        </div>
+
+        <!-- Daftar Lencana Perolehan Bintang 5 Terbaru -->
+        <div class="bg-teyvat-card gold-border rounded-2xl p-5 flex-1 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-teyvat-star5"></span>
+                Riwayat Perolehan Bintang 5 (5★)
+              </h3>
+              <p class="text-xs text-slate-400">Angka menunjukkan jumlah pity saat item diperoleh</p>
+            </div>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">&lt;40 Awal</span>
+              <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">40-73 Normal</span>
+              <span class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30">74+ Tinggi</span>
+            </div>
+          </div>
+
+          <div id="fiveStarBadgesContainer" class="flex flex-wrap gap-2.5 items-center min-h-[76px] content-start">
+            <!-- Lencana 5★ dirender lewat JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Grafik Visualisasi Interaktif (Canvas HTML5) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Grafik Batang Riwayat Pity 5★ -->
+      <div class="lg:col-span-8 bg-teyvat-card gold-border rounded-2xl p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-white">Grafik Pity Perolehan Bintang 5</h3>
+            <p class="text-xs text-slate-400">Arahkan kursor atau ketuk batang grafik untuk melihat detail item</p>
+          </div>
+          <span class="text-xs text-teyvat-gold font-medium" id="chartBannerLabel">Event Karakter</span>
+        </div>
+        <div class="relative w-full h-60">
+          <canvas id="pityHistoryCanvas"></canvas>
+          <div id="pityCanvasEmpty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-400 bg-teyvat-surface/60 rounded-xl">
+            Belum ada data perolehan Bintang 5 pada banner ini.
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafik Donat Distribusi Kelangkaan -->
+      <div class="lg:col-span-4 bg-teyvat-card gold-border rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">Distribusi Kelangkaan</h3>
+          <p class="text-xs text-slate-400">Proporsi 5★, 4★, dan 3★ pada banner ini</p>
+        </div>
+        <div class="relative w-full h-48 my-2 flex items-center justify-center">
+          <canvas id="rarityDonutCanvas"></canvas>
+        </div>
+        <div id="rarityLegend" class="grid grid-cols-3 gap-2 text-center text-xs pt-2 border-t border-slate-800">
+          <!-- Legenda persentase -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Tabel Riwayat Wish Lengkap -->
+    <section class="bg-teyvat-card gold-border rounded-2xl p-5 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-white">Tabel Riwayat Wish Lengkap</h3>
+          <p class="text-xs text-slate-400">Telusuri seluruh catatan permohonan dengan filter kelangkaan, banner, dan pencarian nama</p>
+        </div>
+
+        <!-- Filter & Pencarian -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Pencarian -->
+          <div class="relative flex-1 sm:flex-initial">
+            <input type="text" id="searchInput" placeholder="Cari karakter / senjata..." class="w-full sm:w-56 pl-9 pr-3 py-2 rounded-xl bg-teyvat-surface border border-slate-700 focus:border-teyvat-gold focus:outline-none text-xs text-white placeholder-slate-400" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          </div>
+
+          <!-- Filter Banner -->
+          <select id="tableBannerFilter" class="px-3 py-2 rounded-xl bg-teyvat-surface border border-slate-700 focus:border-teyvat-gold focus:outline-none text-xs text-slate-200">
+            <option value="CURRENT">Sesuai Tab Banner Aktif</option>
+            <option value="ALL">Semua Banner</option>
+            <option value="character">Event Karakter</option>
+            <option value="weapon">Event Senjata</option>
+            <option value="standard">Permohonan Standar</option>
+            <option value="chronicled">Chronicled Wish</option>
+          </select>
+
+          <!-- Filter Kelangkaan -->
+          <div class="flex rounded-xl bg-teyvat-surface p-1 border border-slate-700/80 text-xs font-semibold" id="rarityFilterGroup">
+            <button data-rarity="ALL" class="rarity-btn px-2.5 py-1 rounded-lg bg-teyvat-gold text-teyvat-bg transition">Semua</button>
+            <button data-rarity="5" class="rarity-btn px-2.5 py-1 rounded-lg text-teyvat-star5 hover:bg-slate-800 transition">5★</button>
+            <button data-rarity="4" class="rarity-btn px-2.5 py-1 rounded-lg text-teyvat-star4 hover:bg-slate-800 transition">4★</button>
+            <button data-rarity="3" class="rarity-btn px-2.5 py-1 rounded-lg text-teyvat-star3 hover:bg-slate-800 transition">3★</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabel Responsif -->
+      <div class="overflow-x-auto rounded-xl border border-slate-800">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-teyvat-surface text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-800">
+              <th class="py-3 px-4">Waktu</th>
+              <th class="py-3 px-4">Nama Item</th>
+              <th class="py-3 px-4">Tipe</th>
+              <th class="py-3 px-4">Kelangkaan</th>
+              <th class="py-3 px-4">Banner</th>
+              <th class="py-3 px-4">Status 50/50</th>
+              <th class="py-3 px-4 text-right">Pity</th>
+              <th class="py-3 px-4 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="wishTableBody" class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+            <!-- Baris tabel diisi oleh JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1 text-xs text-slate-400">
+        <div id="paginationInfo">Menampilkan 0 dari 0 data</div>
+        <div class="flex items-center gap-2">
+          <button id="prevPageBtn" class="px-3 py-1.5 rounded-lg bg-teyvat-surface border border-slate-700 hover:border-teyvat-gold text-slate-200 disabled:opacity-40 disabled:pointer-events-none transition">Sebelumnya</button>
+          <span id="pageIndicator" class="px-2 font-semibold text-teyvat-goldLight">Hal 1 / 1</span>
+          <button id="nextPageBtn" class="px-3 py-1.5 rounded-lg bg-teyvat-surface border border-slate-700 hover:border-teyvat-gold text-slate-200 disabled:opacity-40 disabled:pointer-events-none transition">Berikutnya</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 border-t border-slate-800/60 mt-8">
+    <p>Teyvat Wish Tracker — Dibuat untuk membantu Traveler menganalisis statistik Wish Genshin Impact secara lokal &amp; aman di browser.</p>
+    <p class="mt-1">Genshin Impact dan seluruh nama karakter/senjata adalah merek dagang milik HoYoverse (Cognosphere).</p>
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 1: IMPOR & EKSPOR RIWAYAT GACHA (URL, PowerShell, JSON, CSV)      -->
+  <!-- ======================================================================= -->
+  <div id="importModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-teyvat-card gold-border-strong rounded-2xl max-w-2xl w-full p-6 shadow-2xl my-8 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-teyvat-gold/15 border border-teyvat-gold/40 flex items-center justify-center text-teyvat-gold">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          </span>
+          <h3 class="text-lg font-bold text-white">Impor &amp; Ekspor Riwayat Wish</h3>
+        </div>
+        <button onclick="closeActionModal('importModal')" class="text-slate-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Sub-tab Modal Impor -->
+      <div class="flex gap-2 bg-teyvat-surface p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+        <button onclick="switchImportTab('url')" id="impTabBtn-url" class="flex-1 py-2 rounded-lg bg-teyvat-gold text-teyvat-bg transition">1. URL Wish History</button>
+        <button onclick="switchImportTab('file')" id="impTabBtn-file" class="flex-1 py-2 rounded-lg text-slate-300 hover:text-white transition">2. Unggah JSON / CSV</button>
+        <button onclick="switchImportTab('export')" id="impTabBtn-export" class="flex-1 py-2 rounded-lg text-slate-300 hover:text-white transition">3. Ekspor Cadangan</button>
+      </div>
+
+      <!-- Konten Sub-tab 1: URL & Panduan PowerShell -->
+      <div id="impTabContent-url" class="space-y-4">
+        <div class="space-y-2">
+          <label class="block text-xs font-semibold text-teyvat-goldLight">Tempel URL Wish History Genshin Impact (`getGachaLog`)</label>
+          <input type="text" id="gachaUrlInput" placeholder="https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog?win_mode=fullscreen&authkey_ver=1...&authkey=..." class="w-full px-3.5 py-2.5 rounded-xl bg-teyvat-surface border border-slate-700 focus:border-teyvat-gold focus:outline-none text-xs text-white" />
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-medium text-slate-400">URL CORS Proxy Opsional (Jika API HoYoverse diblokir browser)</label>
+          <input type="text" id="corsProxyInput" placeholder="Contoh: https://corsproxy.io/? (Kosongkan untuk mencoba langsung)" class="w-full px-3.5 py-2 rounded-xl bg-teyvat-surface border border-slate-700 focus:border-teyvat-gold focus:outline-none text-xs text-slate-200" />
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="urlValidationStatus" class="text-xs text-slate-400">Pastikan link mengandung parameter <code class="text-teyvat-gold">authkey=</code></span>
+          <button onclick="importFromGachaUrl()" id="fetchUrlBtn" class="px-4 py-2 rounded-xl bg-teyvat-gold hover:bg-teyvat-goldLight text-teyvat-bg font-bold text-xs transition">
+            Ambil Data dari URL
+          </button>
+        </div>
+
+        <!-- Panduan Skrip PowerShell PC -->
+        <div class="bg-teyvat-surface rounded-xl p-4 border border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-teyvat-gold">Cara Mendapatkan Link Wish History di PC (PowerShell)</span>
+            <button onclick="copyPowerShellScript()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-teyvat-goldLight text-[11px] font-semibold border border-teyvat-gold/30 transition">
+              Salin Skrip
+            </button>
+          </div>
+          <ol class="list-decimal list-inside text-[11px] text-slate-300 space-y-1">
+            <li>Buka game Genshin Impact di PC, lalu buka menu <strong>Wish → History (Riwayat)</strong> dan tunggu sampai daftar muncul.</li>
+            <li>Buka aplikasi <strong>Windows PowerShell</strong>, tempel skrip di bawah ini, lalu tekan Enter. Link akan otomatis tersalin ke clipboard!</li>
+          </ol>
+          <pre id="psScriptBox" class="p-2.5 rounded-lg bg-black/50 text-[11px] text-emerald-300 overflow-x-auto font-mono select-all">Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex "&{$((New-Object System.Net.WebClient).DownloadString('https://gist.github.com/MadeBaruna/1d75c1d37d19eca71591ec8a31178235/raw/getlink.ps1'))}"</pre>
+        </div>
+      </div>
+
+      <!-- Konten Sub-tab 2: Unggah File JSON / CSV -->
+      <div id="impTabContent-file" class="hidden space-y-4">
+        <div class="border-2 border-dashed border-teyvat-gold/35 hover:border-teyvat-gold rounded-2xl p-6 text-center bg-teyvat-surface/60 transition">
+          <svg class="w-10 h-10 text-teyvat-gold mx-auto mb-2" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+          <p class="text-sm font-semibold text-white mb-1">Pilih file riwayat gacha (.json atau .csv)</p>
+          <p class="text-xs text-slate-400 mb-4">Mendukung format ekspor Teyvat Wish Tracker, UIGF JSON, maupun CSV standar.</p>
+          <input type="file" id="fileImportInput" accept=".json,.csv" class="hidden" onchange="handleFileUpload(event)" />
+          <button onclick="document.getElementById('fileImportInput').click()" class="px-4 py-2 rounded-xl bg-teyvat-gold text-teyvat-bg font-bold text-xs hover:brightness-110 transition">
+            Pilih File dari Perangkat
+          </button>
+        </div>
+        <div class="text-[11px] text-slate-400 bg-teyvat-surface p-3 rounded-xl border border-slate-800">
+          <strong>Format Kolom CSV yang didukung:</strong> <code class="text-slate-200">time, name, item_type, rank_type, banner, status5050</code> (contoh banner: <code class="text-teyvat-gold">character</code>, <code class="text-teyvat-gold">weapon</code>, <code class="text-teyvat-gold">standard</code>, <code class="text-teyvat-gold">chronicled</code>).
+        </div>
+      </div>
+
+      <!-- Konten Sub-tab 3: Ekspor Cadangan -->
+      <div id="impTabContent-export" class="hidden space-y-4">
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Simpan seluruh riwayat Wish Anda ke dalam file cadangan agar mudah dipindahkan ke perangkat lain atau dianalisis lebih lanjut.
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="exportData('json')" class="p-4 rounded-xl bg-teyvat-surface hover:bg-teyvat-cardHover gold-border text-left transition group">
+            <div class="text-sm font-bold text-teyvat-goldLight group-hover:text-teyvat-gold mb-1">Ekspor sebagai JSON</div>
+            <p class="text-xs text-slate-400">Format lengkap termasuk ID unik, pity, dan status 50/50 untuk pemulihan instan.</p>
+          </button>
+          <button onclick="exportData('csv')" class="p-4 rounded-xl bg-teyvat-surface hover:bg-teyvat-cardHover gold-border text-left transition group">
+            <div class="text-sm font-bold text-sky-400 group-hover:text-sky-300 mb-1">Ekspor sebagai CSV</div>
+            <p class="text-xs text-slate-400">Dapat dibuka langsung menggunakan Microsoft Excel atau Google Sheets.</p>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODAL 2: INPUT MANUAL WISH (SATUAN & MULTI-PULL)                        -->
+  <!-- ======================================================================= -->
+  <div id="manualModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-teyvat-card gold-border-strong rounded-2xl max-w-xl w-full p-6 shadow-2xl my-8 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-bold text-white">Tambah Riwayat Wish Manual</h3>
+        <button onclick="closeActionModal('manualModal')" class="text-slate-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Mode Input: Satuan vs Multi-Pull -->
+      <div class="flex gap-2 bg-teyvat-surface p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+        <button type="button" onclick="switchManualMode('single')" id="manMode-single" class="flex-1 py-1.5 rounded-lg bg-teyvat-gold text-teyvat-bg transition">Input Satuan (1x Pull)</button>
+        <button type="button" onclick="switchManualMode('multi')" id="manMode-multi" class="flex-1 py-1.5 rounded-lg text-slate-300 hover:text-white transition">Input Multi-Pull (Sekaligus)</button>
+      </div>
+
+      <!-- Form Input Satuan -->
+      <form id="singleWishForm" onsubmit="handleSingleWishSubmit(event)" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Banner</label>
+            <select id="manBanner" class="w-full px-3 py-2 rounded-xl bg-teyvat-surface border border-slate-700 text-xs text-white focus:border-teyvat-gold focus:outline-none">
+              <option value="character">Event Karakter</option>
+              <option value="weapon">Event Senjata</option>
+              <option value="standard">Permohonan Standar</option>
+              <option value="chronicled">Chronicled Wish</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Kelangkaan</label>
+            <select id="manRarity" onchange="toggleStatus5050Field()" class="w-full px-3 py-2 rounded-xl bg-teyvat-surface border border-slate-700 text-xs text-white focus:border-teyvat-gold focus:outline-none">
+              <option value="5">⭐⭐⭐⭐⭐ Bintang 5 (5★)</option>
+              <option value="4">⭐⭐⭐⭐ Bintang 4 (4★)</option>
+              <option value="3" selected>⭐⭐⭐ Bintang 3 (3★)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Nama Karakter / Senjata</label>
+            <input type="text" id="manName" required placeholder="Contoh: Furina / Debate Club" class="w-full px-3 py-2 rounded-xl bg-teyvat-surface border border-slate-700 text-xs text-white focus:border-teyvat-gold focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Tipe Item</label>
+            <select id="manType" class="w-full px-3 py-2 rounded-xl bg-teyvat-surface border border-slate-700 text-xs text-white focus:border-teyvat-gold focus:outline-none">
+              <option value="Karakter">Karakter</option>
+              <option value="Senjata" selected>Senjata</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Waktu Perolehan</label>
+            <input type="datetime-local" id="manTime" class="w-full px-3 py-2 rounded-xl bg-teyvat-surface border border-slate-700 text-xs text-white focus:border-teyvat-gold focus:outline-none" />
+          </div>
+          <div id="manStatus5050Wrapper" class="hidden">
+            <label class="block text-xs text-teyvat-star5 mb-1">Status 50/50 (Khusus 5★)</label>
+            <select id="manStatus5050" class="w-full px-3 py-2 rounded-xl bg-teyvat-surface border border-teyvat-star5/50 text-xs text-white focus:border-teyvat-gold focus:outline-none">
+              <option value="auto">Otomatis Hitung dari Riwayat</option>
+              <option value="Menang 50/50">Menang 50/50 (Featured)</option>
+              <option value="Kalah 50/50">Kalah 50/50 (Standar)</option>
+              <option value="Guaranteed">Guaranteed (Jaminan)</option>
+              <option value="Standar">Standar (Non-Rate Up)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeActionModal('manualModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium hover:bg-slate-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-teyvat-gold text-teyvat-bg text-xs font-bold hover:brightness-110">Simpan Wish</button>
+        </div>
+      </form>
+
+      <!-- Form Input Multi-Pull -->
+      <form id="multiWishForm" onsubmit="handleMultiWishSubmit(event)" class="hidden space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Banner Tujuan</label>
+            <select id="multiBanner" class="w-full px-3 py-2 rounded-xl bg-teyvat-surface border border-slate-700 text-xs text-white focus:border-teyvat-gold focus:outline-none">
+              <option value="character">Event Karakter</option>
+              <option value="weapon">Event Senjata</option>
+              <option value="standard">Permohonan Standar</option>
+              <option value="chronicled">Chronicled Wish</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Jumlah Pull Bintang 3 Tambahan</label>
+            <input type="number" id="multiFiller3Count" min="0" max="90" value="8" class="w-full px-3 py-2 rounded-xl bg-teyvat-surface border border-slate-700 text-xs text-white focus:border-teyvat-gold focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Daftar Item Penting (4★ / 5★) — Satu item per baris</label>
+          <textarea id="multiItemsList" rows="4" placeholder="Format: Nama Item | Kelangkaan (4 atau 5) | Tipe (Karakter/Senjata) | Status (opsional)&#10;Contoh:&#10;Bennett | 4 | Karakter&#10;Arlecchino | 5 | Karakter | Menang 50/50" class="w-full p-3 rounded-xl bg-teyvat-surface border border-slate-700 text-xs text-white focus:border-teyvat-gold focus:outline-none font-mono"></textarea>
+          <p class="text-[11px] text-slate-400 mt-1">Sistem akan menyisipkan item Bintang 3 acak di sela-sela pull secara otomatis agar total pity akurat.</p>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeActionModal('manualModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium hover:bg-slate-700">Batal</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-teyvat-gold text-teyvat-bg text-xs font-bold hover:brightness-110">Tambahkan Multi-Pull</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- LOGIKA JAVASCRIPT UTAMA (STATE, PITY ENGINE, GRAFIK, IMPOR/EKSPOR)      -->
+  <!-- ======================================================================= -->
+  <script>
+    // Konfigurasi aturan pity setiap banner Genshin Impact
+    const BANNER_CONFIG = {
+      character: {
+        id: 'character',
+        name: 'Event Karakter',
+        shortName: 'Karakter',
+        hardPity: 90,
+        softPity: 74,
+        has5050: true,
+        desc: 'Hard Pity 90 • Soft Pity 74'
+      },
+      weapon: {
+        id: 'weapon',
+        name: 'Event Senjata',
+        shortName: 'Senjata',
+        hardPity: 80,
+        softPity: 63,
+        has5050: true,
+        desc: 'Hard Pity 80 • Soft Pity 63'
+      },
+      standard: {
+        id: 'standard',
+        name: 'Permohonan Standar',
+        shortName: 'Standar',
+        hardPity: 90,
+        softPity: 74,
+        has5050: false,
+        desc: 'Hard Pity 90 • Soft Pity 74'
+      },
+      chronicled: {
+        id: 'chronicled',
+        name: 'Chronicled Wish',
+        shortName: 'Chronicled',
+        hardPity: 90,
+        softPity: 74,
+        has5050: true,
+        desc: 'Hard Pity 90 • Soft Pity 74'
+      }
+    };
+
+    const STORAGE_KEY = 'teyvat_wish_tracker_data_v1';
+    const STANDARD_5_STARS = ['Diluc', 'Jean', 'Mona', 'Qiqi', 'Keqing', 'Tighnari', 'Dehya', 'Mizuki'];
+    const SAMPLE_3_STARS = [
+      'Debate Club', 'Thrilling Tales of Dragon Slayers', 'Harbinger of Dawn',
+      'Cool Steel', 'Slingshot', 'Raven Bow', 'Black Tassel', 'Magic Guide', 'Bloodtainted Greatsword'
+    ];
+
+    // State Aplikasi
+    let state = {
+      wishes: [],
+      activeBanner: 'character',
+      rarityFilter: 'ALL',
+      tableBannerFilter: 'CURRENT',
+      searchQuery: '',
+      currentPage: 1,
+      pageSize: 12,
+      barHitboxes: [] // Untuk tooltip interaktif pada grafik batang
+    };
+
+    // -------------------------------------------------------------------------
+    // INISIALISASI & PENYIMPANAN LOCALSTORAGE
+    // -------------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      setDefaultDateTimeInput();
+      setupEventListeners();
+      renderAll();
+    });
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            state.wishes = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Gagal memuat localStorage:', e);
+      }
+      // Jika pertama kali dibuka (belum ada data), muat data contoh realistis
+      state.wishes = generateRealisticSampleData();
+      saveToStorage();
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.wishes));
+      } catch (e) {
+        showToast('Gagal menyimpan data ke penyimpanan browser.', 'error');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // GENERATOR DATA CONTOH REALISTIS
+    // -------------------------------------------------------------------------
+    function generateRealisticSampleData() {
+      const data = [];
+      let idCounter = 100001;
+      const baseDate = new Date('2026-09-10T10:00:00');
+
+      const addBatch = (banner, count, specialPulls) => {
+        // specialPulls: map index (1-based dari batch) -> { name, rarity, type, status5050 }
+        for (let i = 1; i <= count; i++) {
+          baseDate.setMinutes(baseDate.getMinutes() + 2);
+          const timeStr = formatDateTime(baseDate);
+          if (specialPulls[i]) {
+            const sp = specialPulls[i];
+            data.push({
+              id: `sample_${idCounter++}`,
+              banner,
+              name: sp.name,
+              rarity: sp.rarity,
+              type: sp.type,
+              time: timeStr,
+              status5050: sp.status5050 || ''
+            });
+          } else if (i % 9 === 0) {
+            const fourStars = [
+              { name: 'Xingqiu', type: 'Karakter' },
+              { name: 'Bennett', type: 'Karakter' },
+              { name: 'Favonius Sword', type: 'Senjata' },
+              { name: 'Sacrificial Bow', type: 'Senjata' },
+              { name: 'Fischl', type: 'Karakter' },
+              { name: 'The Widsith', type: 'Senjata' }
+            ];
+            const pick = fourStars[(i + idCounter) % fourStars.length];
+            data.push({
+              id: `sample_${idCounter++}`,
+              banner,
+              name: pick.name,
+              rarity: 4,
+              type: pick.type,
+              time: timeStr,
+              status5050: ''
+            });
+          } else {
+            const weapon3 = SAMPLE_3_STARS[(i + idCounter) % SAMPLE_3_STARS.length];
+            data.push({
+              id: `sample_${idCounter++}`,
+              banner,
+              name: weapon3,
+              rarity: 3,
+              type: 'Senjata',
+              time: timeStr,
+              status5050: ''
+            });
+          }
+        }
+      };
+
+      // Event Karakter: 196 total pull (76 kalah 50/50 -> Mona, 78 guaranteed -> Furina, +42 pity berjalan)
+      addBatch('character', 196, {
+        76: { name: 'Mona', rarity: 5, type: 'Karakter', status5050: 'Kalah 50/50' },
+        154: { name: 'Furina', rarity: 5, type: 'Karakter', status5050: 'Guaranteed' },
+        192: { name: 'Chevreuse', rarity: 4, type: 'Karakter' }
+      });
+
+      // Event Senjata: 82 total pull (65 dapat Splendor of Tranquil Waters, +17 pity berjalan)
+      addBatch('weapon', 82, {
+        65: { name: 'Splendor of Tranquil Waters', rarity: 5, type: 'Senjata', status5050: 'Menang 50/50' },
+        79: { name: 'Favonius Lance', rarity: 4, type: 'Senjata' }
+      });
+
+      // Permohonan Standar: 61 total pull
+      addBatch('standard', 61, {
+        48: { name: 'Wolf\'s Gravestone', rarity: 5, type: 'Senjata', status5050: 'Standar' },
+        58: { name: 'Sucrose', rarity: 4, type: 'Karakter' }
+      });
+
+      // Chronicled Wish: 24 total pull
+      addBatch('chronicled', 24, {
+        19: { name: 'Kuki Shinobu', rarity: 4, type: 'Karakter' }
+      });
+
+      return data;
+    }
+
+    // -------------------------------------------------------------------------
+    // MESIN KALKULASI PITY & ANALISIS STATISTIK PER BANNER
+    // -------------------------------------------------------------------------
+    function calculateBannerStats(bannerId) {
+      const cfg = BANNER_CONFIG[bannerId];
+      // Urutkan dari paling lama ke paling baru untuk menghitung pity & rate-on secara kronologis
+      const bannerWishes = state.wishes
+        .filter(w => w.banner === bannerId)
+        .sort((a, b) => new Date(a.time) - new Date(b.time));
+
+      let currentPity5 = 0;
+      let currentPity4 = 0;
+      let isGuaranteed = false;
+      let win5050Count = 0;
+      let lose5050Count = 0;
+
+      const fiveStarHistory = [];
+      let count5 = 0, count4 = 0, count3 = 0;
+
+      const enriched = bannerWishes.map((w) => {
+        currentPity5++;
+        currentPity4++;
+
+        const item = { ...w };
+
+        if (Number(w.rarity) === 5) {
+          count5++;
+          item.pity = currentPity5;
+
+          // Tentukan status 50/50 otomatis jika belum ditetapkan secara eksplisit
+          if (!cfg.has5050) {
+            item.computedStatus = w.status5050 || 'Standar';
+          } else if (w.status5050 && w.status5050 !== 'auto') {
+            item.computedStatus = w.status5050;
+            if (w.status5050 === 'Kalah 50/50') {
+              isGuaranteed = true;
+              lose5050Count++;
+            } else if (w.status5050 === 'Menang 50/50') {
+              isGuaranteed = false;
+              win5050Count++;
+            } else if (w.status5050 === 'Guaranteed') {
+              isGuaranteed = false;
+            }
+          } else {
+            // Deteksi otomatis berdasarkan nama karakter standar atau status guaranteed sebelumnya
+            const isStdChar = STANDARD_5_STARS.some(s => w.name.toLowerCase().includes(s.toLowerCase()));
+            if (isGuaranteed) {
+              item.computedStatus = 'Guaranteed';
+              isGuaranteed = false;
+            } else if (isStdChar) {
+              item.computedStatus = 'Kalah 50/50';
+              isGuaranteed = true;
+              lose5050Count++;
+            } else {
+              item.computedStatus = 'Menang 50/50';
+              isGuaranteed = false;
+              win5050Count++;
+            }
+          }
+
+          fiveStarHistory.push(item);
+          currentPity5 = 0;
+          // Catatan: Di Genshin Impact, mendapatkan 5★ tidak mereset counter 4★ (atau terpisah),
+          // namun demi kejelasan tracking user kita pertahankan counter 4★ tetap berjalan.
+        } else if (Number(w.rarity) === 4) {
+          count4++;
+          item.pity = currentPity4;
+          item.computedStatus = '-';
+          currentPity4 = 0;
+        } else {
+          count3++;
+          item.pity = 1;
+          item.computedStatus = '-';
+        }
+
+        return item;
+      });
+
+      const totalPulls = bannerWishes.length;
+      const totalPrimogems = totalPulls * 160;
+      const avgPity5 = fiveStarHistory.length > 0
+        ? (fiveStarHistory.reduce((acc, cur) => acc + cur.pity, 0) / fiveStarHistory.length).toFixed(1)
+        : null;
+
+      const total5050Decided = win5050Count + lose5050Count;
+      const winRate5050 = total5050Decided > 0
+        ? Math.round((win5050Count / total5050Decided) * 100)
+        : null;
+
+      return {
+        bannerId,
+        config: cfg,
+        totalPulls,
+        totalPrimogems,
+        currentPity5,
+        currentPity4,
+        isGuaranteed,
+        fiveStarHistory, // Urut kronologis (lama -> baru)
+        enrichedWishes: enriched.reverse(), // Urut terbaru -> terlama untuk tabel
+        count5,
+        count4,
+        count3,
+        avgPity5,
+        win5050Count,
+        lose5050Count,
+        winRate5050
+      };
+    }
+
+    // -------------------------------------------------------------------------
+    // RENDER SELURUH KOMPONEN UI
+    // -------------------------------------------------------------------------
+    function renderAll() {
+      renderBannerTabs();
+      const stats = calculateBannerStats(state.activeBanner);
+      renderDashboard(stats);
+      renderCharts(stats);
+      renderTable();
+    }
+
+    function renderBannerTabs() {
+      const container = document.getElementById('bannerTabs');
+      container.innerHTML = Object.values(BANNER_CONFIG).map(b => {
+        const isActive = state.activeBanner === b.id;
+        const count = state.wishes.filter(w => w.banner === b.id).length;
+        return `
+          <button onclick="selectBanner('${b.id}')"
+            class="text-left p-3.5 rounded-2xl transition-all border ${
+              isActive
+                ? 'bg-gradient-to-br from-teyvat-gold/25 to-teyvat-card border-teyvat-gold shadow-lg'
+                : 'bg-teyvat-card/80 border-teyvat-gold/15 hover:border-teyvat-gold/45 hover:bg-teyvat-cardHover'
+            }">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="font-bold text-xs sm:text-sm ${isActive ? 'text-teyvat-goldLight' : 'text-slate-200'}">${b.name}</span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${isActive ? 'bg-teyvat-gold text-teyvat-bg' : 'bg-slate-800 text-slate-400'}">${count}</span>
+            </div>
+            <p class="text-[11px] ${isActive ? 'text-amber-200/80' : 'text-slate-400'}">${b.desc}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderDashboard(stats) {
+      const cfg = stats.config;
+      document.getElementById('activeBannerBadge').textContent = cfg.name;
+      document.getElementById('chartBannerLabel').textContent = cfg.name;
+
+      // Status Rate-On / 50:50
+      const rateBadge = document.getElementById('rateStatusBadge');
+      if (!cfg.has5050) {
+        rateBadge.className = 'px-3 py-1 rounded-xl text-xs font-bold border border-sky-500/40 bg-sky-500/15 text-sky-300';
+        rateBadge.textContent = 'Banner Standar';
+      } else if (stats.isGuaranteed) {
+        rateBadge.className = 'px-3 py-1 rounded-xl text-xs font-bold border border-emerald-400/50 bg-emerald-500/20 text-emerald-300';
+        rateBadge.textContent = '★ GUARANTEED (100%)';
+      } else {
+        rateBadge.className = 'px-3 py-1 rounded-xl text-xs font-bold border border-amber-400/40 bg-amber-500/15 text-amber-300';
+        rateBadge.textContent = '50/50 Aktif';
+      }
+
+      // Pity Bintang 5
+      document.getElementById('pity5Value').textContent = stats.currentPity5;
+      document.getElementById('pity5Max').textContent = `/ ${cfg.hardPity}`;
+      const pct5 = Math.min(100, (stats.currentPity5 / cfg.hardPity) * 100);
+      document.getElementById('pity5Bar').style.width = `${pct5}%`;
+
+      const zoneEl = document.getElementById('pity5ZoneBadge');
+      if (stats.currentPity5 >= cfg.softPity) {
+        zoneEl.className = 'font-bold text-rose-400 animate-pulse';
+        zoneEl.textContent = `🔥 Soft Pity Aktif (${cfg.softPity}+)`;
+      } else if (stats.currentPity5 >= cfg.softPity - 14) {
+        zoneEl.className = 'font-semibold text-amber-300';
+        zoneEl.textContent = '⚡ Mendekati Soft Pity';
+      } else {
+        zoneEl.className = 'font-semibold text-emerald-400';
+        zoneEl.textContent = '🛡️ Zona Aman';
+      }
+
+      const rem5 = Math.max(0, cfg.hardPity - stats.currentPity5);
+      document.getElementById('pity5Remaining').textContent = `Sisa ${rem5} pull ke Hard Pity`;
+
+      // Pity Bintang 4
+      document.getElementById('pity4Value').textContent = stats.currentPity4;
+      const pct4 = Math.min(100, (stats.currentPity4 / 10) * 100);
+      document.getElementById('pity4Bar').style.width = `${pct4}%`;
+      document.getElementById('pity4Remaining').textContent = `Sisa ${Math.max(0, 10 - stats.currentPity4)} pull`;
+
+      // 4 Kartu Metrik Ringkas
+      document.getElementById('statTotalPulls').textContent = stats.totalPulls.toLocaleString('id-ID');
+      document.getElementById('statTotal5Star').textContent = `${stats.count5} Bintang 5 • ${stats.count4} Bintang 4`;
+      document.getElementById('statPrimogems').textContent = stats.totalPrimogems.toLocaleString('id-ID');
+      document.getElementById('statAvgPity').textContent = stats.avgPity5 ? stats.avgPity5 : '-';
+      document.getElementById('statAvgLabel').textContent = stats.avgPity5
+        ? (Number(stats.avgPity5) <= 62 ? 'Keberuntungan Tinggi!' : 'Rata-rata Normal')
+        : 'Belum ada 5★';
+
+      if (cfg.has5050 && stats.winRate5050 !== null) {
+        document.getElementById('statWinRate').textContent = `${stats.winRate5050}%`;
+        document.getElementById('statWinDetail').textContent = `${stats.win5050Count} Menang / ${stats.lose5050Count} Kalah`;
+      } else {
+        document.getElementById('statWinRate').textContent = '-';
+        document.getElementById('statWinDetail').textContent = cfg.has5050 ? '0 Menang / 0 Kalah' : 'Tidak ada sistem 50/50';
+      }
+
+      // Lencana Riwayat Bintang 5 Terbaru
+      const badgeContainer = document.getElementById('fiveStarBadgesContainer');
+      if (stats.fiveStarHistory.length === 0) {
+        badgeContainer.innerHTML = `<div class="text-xs text-slate-400 italic py-4">Belum ada item Bintang 5 yang tercatat pada banner ${cfg.name}.</div>`;
+      } else {
+        // Tampilkan dari yang terbaru ke terlama
+        const reversed5 = [...stats.fiveStarHistory].reverse();
+        badgeContainer.innerHTML = reversed5.map(item => {
+          let pityColor = 'bg-amber-500/20 text-amber-300 border-amber-400/40'; // 40-73
+          if (item.pity < 40) {
+            pityColor = 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40';
+          } else if (item.pity >= cfg.softPity) {
+            pityColor = 'bg-rose-500/20 text-rose-300 border-rose-400/40';
+          }
+
+          const statusTag = item.computedStatus === 'Kalah 50/50'
+            ? '<span class="text-[10px] text-rose-300 ml-1">(Kalah)</span>'
+            : item.computedStatus === 'Guaranteed'
+              ? '<span class="text-[10px] text-emerald-300 ml-1">(Guar.)</span>'
+              : '';
+
+          return `
+            <div class="inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-xl bg-teyvat-surface border border-teyvat-star5/35 shadow-sm">
+              <span class="text-xs font-semibold text-white">${escapeHtml(item.name)}${statusTag}</span>
+              <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold border ${pityColor}">${item.pity}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // GRAFIK HTML5 CANVAS INTERAKTIF (BATANG PITY 5★ & DONAT KELANGKAAN)
+    // -------------------------------------------------------------------------
+    function renderCharts(stats) {
+      renderPityBarCanvas(stats);
+      renderRarityDonutCanvas(stats);
+    }
+
+    function renderPityBarCanvas(stats) {
+      const canvas = document.getElementById('pityHistoryCanvas');
+      const emptyOverlay = document.getElementById('pityCanvasEmpty');
+      const parent = canvas.parentElement;
+
+      const dpr = window.devicePixelRatio || 1;
+      const width = parent.clientWidth;
+      const height = parent.clientHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const items = stats.fiveStarHistory;
+      state.barHitboxes = [];
+
+      if (items.length === 0) {
+        emptyOverlay.classList.remove('hidden');
+        return;
+      }
+      emptyOverlay.classList.add('hidden');
+
+      const pad = { top: 24, right: 20, bottom: 42, left: 38 };
+      const chartW = width - pad.left - pad.right;
+      const chartH = height - pad.top - pad.bottom;
+      const maxPity = stats.config.hardPity;
+
+      // Garis grid horizontal & garis Soft Pity
+      ctx.font = '11px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      [0, 30, 60, maxPity].forEach(val => {
+        const y = pad.top + chartH - (val / maxPity) * chartH;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + chartW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(val.toString(), pad.left - 8, y);
+      });
+
+      // Garis batas Soft Pity (putus-putus)
+      const softY = pad.top + chartH - (stats.config.softPity / maxPity) * chartH;
+      ctx.save();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = 'rgba(255, 177, 63, 0.45)';
+      ctx.beginPath();
+      ctx.moveTo(pad.left, softY);
+      ctx.lineTo(pad.left + chartW, softY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Hitung lebar batang
+      const count = items.length;
+      const slotW = chartW / Math.max(count, 1);
+      const barW = Math.min(44, Math.max(16, slotW * 0.58));
+
+      items.forEach((item, idx) => {
+        const barH = Math.max(6, (item.pity / maxPity) * chartH);
+        const x = pad.left + idx * slotW + (slotW - barW) / 2;
+        const y = pad.top + chartH - barH;
+
+        // Warna batang sesuai rentang pity
+        let colorTop = '#fbbf24';
+        let colorBot = '#d97706';
+        if (item.pity < 40) {
+          colorTop = '#34d399';
+          colorBot = '#059669';
+        } else if (item.pity >= stats.config.softPity) {
+          colorTop = '#fb7185';
+          colorBot = '#e11d48';
+        }
+
+        const grad = ctx.createLinearGradient(0, y, 0, y + barH);
+        grad.addColorStop(0, colorTop);
+        grad.addColorStop(1, colorBot);
+
+        // Gambar batang dengan sudut atas membulat
+        ctx.fillStyle = grad;
+        roundTopRect(ctx, x, y, barW, barH, 6);
+        ctx.fill();
+
+        // Label angka pity di atas batang
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(item.pity.toString(), x + barW / 2, y - 9);
+
+        // Nama singkat di sumbu X
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px Inter, sans-serif';
+        const shortLabel = item.name.length > 9 ? item.name.slice(0, 8) + '…' : item.name;
+        ctx.fillText(shortLabel, x + barW / 2, pad.top + chartH + 16);
+
+        state.barHitboxes.push({
+          x, y, w: barW, h: barH,
+          item
+        });
+      });
+    }
+
+    function roundTopRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, h / 2, w / 2);
+      ctx.beginPath();
+      ctx.moveTo(x, y + h);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h);
+      ctx.closePath();
+    }
+
+    function renderRarityDonutCanvas(stats) {
+      const canvas = document.getElementById('rarityDonutCanvas');
+      const parent = canvas.parentElement;
+      const dpr = window.devicePixelRatio || 1;
+      const width = parent.clientWidth;
+      const height = parent.clientHeight;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, width, height);
+
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(cx, cy) - 14;
+      const innerRadius = radius * 0.62;
+
+      const total = stats.totalPulls;
+      const segments = [
+        { label: '5★', count: stats.count5, color: '#ffb13f' },
+        { label: '4★', count: stats.count4, color: '#b366ff' },
+        { label: '3★', count: stats.count3, color: '#4da6ff' }
+      ];
+
+      if (total === 0) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.arc(cx, cy, innerRadius, 0, Math.PI * 2, true);
+        ctx.fillStyle = '#1e293b';
+        ctx.fill();
+      } else {
+        let startAngle = -Math.PI / 2;
+        segments.forEach(seg => {
+          if (seg.count <= 0) return;
+          const sliceAngle = (seg.count / total) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, startAngle, startAngle + sliceAngle);
+          ctx.arc(cx, cy, innerRadius, startAngle + sliceAngle, startAngle, true);
+          ctx.closePath();
+          ctx.fillStyle = seg.color;
+          ctx.fill();
+          startAngle += sliceAngle;
+        });
+      }
+
+      // Teks tengah donat
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(total.toString(), cx, cy - 6);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px Inter, sans-serif';
+      ctx.fillText('Total Pull', cx, cy + 12);
+
+      // Update legenda bawah
+      const legendEl = document.getElementById('rarityLegend');
+      legendEl.innerHTML = segments.map(seg => {
+        const pct = total > 0 ? ((seg.count / total) * 100).toFixed(1) : '0.0';
+        return `
+          <div>
+            <div class="font-bold" style="color:${seg.color}">${seg.label} (${seg.count})</div>
+            <div class="text-[11px] text-slate-400">${pct}%</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -------------------------------------------------------------------------
+    // TABEL RIWAYAT WISH LENGKAP (FILTER, PENCARIAN, PAGINATION)
+    // -------------------------------------------------------------------------
+    function getFilteredEnrichedWishes() {
+      // Hitung pity per banner terlebih dahulu agar angka pity & status 50/50 selalu akurat
+      const allBannerIds = Object.keys(BANNER_CONFIG);
+      let pool = [];
+
+      if (state.tableBannerFilter === 'ALL') {
+        allBannerIds.forEach(bId => {
+          pool = pool.concat(calculateBannerStats(bId).enrichedWishes);
+        });
+        pool.sort((a, b) => new Date(b.time) - new Date(a.time));
+      } else {
+        const targetId = state.tableBannerFilter === 'CURRENT' ? state.activeBanner : state.tableBannerFilter;
+        pool = calculateBannerStats(targetId).enrichedWishes;
+      }
+
+      if (state.rarityFilter !== 'ALL') {
+        pool = pool.filter(w => String(w.rarity) === state.rarityFilter);
+      }
+
+      if (state.searchQuery.trim() !== '') {
+        const q = state.searchQuery.toLowerCase();
+        pool = pool.filter(w => w.name.toLowerCase().includes(q));
+      }
+
+      return pool;
+    }
+
+    function renderTable() {
+      const filtered = getFilteredEnrichedWishes();
+      const totalItems = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / state.pageSize));
+      if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+      const startIdx = (state.currentPage - 1) * state.pageSize;
+      const pageItems = filtered.slice(startIdx, startIdx + state.pageSize);
+
+      const tbody = document.getElementById('wishTableBody');
+      if (pageItems.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-10 text-center text-xs text-slate-400">
+              Tidak ditemukan catatan Wish yang sesuai dengan filter saat ini.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = pageItems.map(item => {
+          const r = Number(item.rarity);
+          const rowBg = r === 5
+            ? 'bg-teyvat-star5/10 hover:bg-teyvat-star5/15'
+            : r === 4
+              ? 'bg-teyvat-star4/10 hover:bg-teyvat-star4/15'
+              : 'hover:bg-slate-800/40';
+
+          const nameColor = r === 5
+            ? 'text-teyvat-star5 font-bold'
+            : r === 4
+              ? 'text-teyvat-star4 font-semibold'
+              : 'text-slate-300';
+
+          const starsText = '★'.repeat(r);
+          const bannerLabel = BANNER_CONFIG[item.banner]?.shortName || item.banner;
+
+          let statusBadge = '<span class="text-slate-500">-</span>';
+          if (r === 5) {
+            if (item.computedStatus === 'Menang 50/50') {
+              statusBadge = '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Menang 50/50</span>';
+            } else if (item.computedStatus === 'Kalah 50/50') {
+              statusBadge = '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/30">Kalah 50/50</span>';
+            } else if (item.computedStatus === 'Guaranteed') {
+              statusBadge = '<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">Guaranteed</span>';
+            } else {
+              statusBadge = `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-700 text-slate-300">${escapeHtml(item.computedStatus)}</span>`;
+            }
+          }
+
+          return `
+            <tr class="${rowBg} transition">
+              <td class="py-2.5 px-4 text-xs text-slate-400 whitespace-nowrap">${escapeHtml(item.time)}</td>
+              <td class="py-2.5 px-4 ${nameColor} whitespace-nowrap">${escapeHtml(item.name)}</td>
+              <td class="py-2.5 px-4 text-xs text-slate-300">${escapeHtml(item.type)}</td>
+              <td class="py-2.5 px-4 text-xs font-bold ${nameColor}">${starsText}</td>
+              <td class="py-2.5 px-4 text-xs text-slate-300">${bannerLabel}</td>
+              <td class="py-2.5 px-4 whitespace-nowrap">${statusBadge}</td>
+              <td class="py-2.5 px-4 text-right font-mono font-bold ${r === 5 ? 'text-teyvat-star5' : r === 4 ? 'text-teyvat-star4' : 'text-slate-400'}">${item.pity}</td>
+              <td class="py-2.5 px-4 text-center">
+                <button onclick="deleteSingleWish('${item.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded transition" title="Hapus catatan ini">
+                  <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('paginationInfo').textContent = `Menampilkan ${pageItems.length} dari ${totalItems} catatan Wish`;
+      document.getElementById('pageIndicator').textContent = `Hal ${state.currentPage} / ${totalPages}`;
+      document.getElementById('prevPageBtn').disabled = state.currentPage <= 1;
+      document.getElementById('nextPageBtn').disabled = state.currentPage >= totalPages;
+    }
+
+    // -------------------------------------------------------------------------
+    // EVENT LISTENERS & INTERAKSI PENGGUNA
+    // -------------------------------------------------------------------------
+    function setupEventListeners() {
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        state.currentPage = 1;
+        renderTable();
+      });
+
+      document.getElementById('tableBannerFilter').addEventListener('change', (e) => {
+        state.tableBannerFilter = e.target.value;
+        state.currentPage = 1;
+        renderTable();
+      });
+
+      document.querySelectorAll('.rarity-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.rarity-btn').forEach(b => {
+            b.classList.remove('bg-teyvat-gold', 'text-teyvat-bg');
+          });
+          btn.classList.add('bg-teyvat-gold', 'text-teyvat-bg');
+          state.rarityFilter = btn.dataset.rarity;
+          state.currentPage = 1;
+          renderTable();
+        });
+      });
+
+      document.getElementById('prevPageBtn').addEventListener('click', () => {
+        if (state.currentPage > 1) {
+          state.currentPage--;
+          renderTable();
+        }
+      });
+
+      document.getElementById('nextPageBtn').addEventListener('click', () => {
+        state.currentPage++;
+        renderTable();
+      });
+
+      // Validasi real-time URL Wish History
+      document.getElementById('gachaUrlInput').addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        const statusEl = document.getElementById('urlValidationStatus');
+        if (!val) {
+          statusEl.innerHTML = 'Pastikan link mengandung parameter <code class="text-teyvat-gold">authkey=</code>';
+          statusEl.className = 'text-xs text-slate-400';
+        } else if (val.includes('getGachaLog') && val.includes('authkey=')) {
+          statusEl.textContent = '✓ Format URL Wish History valid dan siap diproses.';
+          statusEl.className = 'text-xs text-emerald-400 font-medium';
+        } else {
+          statusEl.textContent = '✕ URL tidak valid. Pastikan menyalin link lengkap dari Wish History.';
+          statusEl.className = 'text-xs text-rose-400';
+        }
+      });
+
+      // Responsif Canvas saat ukuran layar berubah
+      window.addEventListener('resize', () => {
+        const stats = calculateBannerStats(state.activeBanner);
+        renderCharts(stats);
+      });
+
+      // Klik pada batang grafik untuk menampilkan info item
+      document.getElementById('pityHistoryCanvas').addEventListener('click', (e) => {
+        const rect = e.target.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickY = e.clientY - rect.top;
+
+        const hit = state.barHitboxes.find(b =>
+          clickX >= b.x && clickX <= b.x + b.w && clickY >= b.y && clickY <= b.y + b.h
+        );
+        if (hit) {
+          showToast(`★ ${hit.item.name} — Didapat pada Pity ${hit.item.pity} (${hit.item.computedStatus})`, 'info');
+        }
+      });
+    }
+
+    function selectBanner(bannerId) {
+      state.activeBanner = bannerId;
+      state.currentPage = 1;
+      document.getElementById('manBanner').value = bannerId;
+      document.getElementById('multiBanner').value = bannerId;
+      renderAll();
+    }
+
+    // -------------------------------------------------------------------------
+    // IMPOR URL, FILE JSON/CSV, & EKSPOR DATA
+    // -------------------------------------------------------------------------
+    function switchImportTab(tab) {
+      ['url', 'file', 'export'].forEach(t => {
+        const btn = document.getElementById(`impTabBtn-${t}`);
+        const content = document.getElementById(`impTabContent-${t}`);
+        if (t === tab) {
+          btn.className = 'flex-1 py-2 rounded-lg bg-teyvat-gold text-teyvat-bg transition';
+          content.classList.remove('hidden');
+        } else {
+          btn.className = 'flex-1 py-2 rounded-lg text-slate-300 hover:text-white transition';
+          content.classList.add('hidden');
+        }
+      });
+    }
+
+    function copyPowerShellScript() {
+      const text = document.getElementById('psScriptBox').textContent;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('Skrip PowerShell berhasil disalin ke clipboard!', 'success');
+      } catch (err) {
+        showToast('Gagal menyalin otomatis, silakan salin teks secara manual.', 'error');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    async function importFromGachaUrl() {
+      const rawUrl = document.getElementById('gachaUrlInput').value.trim();
+      const proxy = document.getElementById('corsProxyInput').value.trim();
+
+      if (!rawUrl.includes('getGachaLog') || !rawUrl.includes('authkey=')) {
+        showToast('URL tidak valid! Pastikan mengandung getGachaLog dan authkey.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('fetchUrlBtn');
+      btn.disabled = true;
+      btn.textContent = 'Mengambil Data...';
+
+      // Pemetaan kode gacha_type HoYoverse ke ID banner aplikasi
+      const gachaTypes = [
+        { code: '301', banner: 'character' },
+        { code: '302', banner: 'weapon' },
+        { code: '200', banner: 'standard' },
+        { code: '500', banner: 'chronicled' }
+      ];
+
+      let importedCount = 0;
+      const existingIds = new Set(state.wishes.map(w => w.id));
+
+      try {
+        const parsedBase = new URL(rawUrl);
+
+        for (const gt of gachaTypes) {
+          let endId = '0';
+          let hasMore = true;
+          let pageGuard = 0;
+
+          while (hasMore && pageGuard < 25) {
+            pageGuard++;
+            parsedBase.searchParams.set('gacha_type', gt.code);
+            parsedBase.searchParams.set('size', '20');
+            parsedBase.searchParams.set('end_id', endId);
+
+            const targetUrl = proxy ? `${proxy}${encodeURIComponent(parsedBase.toString())}` : parsedBase.toString();
+            const response = await fetch(targetUrl);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const json = await response.json();
+            if (json.retcode !== 0) {
+              throw new Error(json.message || 'Authkey kedaluwarsa atau tidak valid.');
+            }
+
+            const list = json.data?.list || [];
+            if (list.length === 0) {
+              hasMore = false;
+            } else {
+              list.forEach(entry => {
+                const uid = `hoyo_${entry.id}`;
+                if (!existingIds.has(uid)) {
+                  existingIds.add(uid);
+                  state.wishes.push({
+                    id: uid,
+                    banner: gt.banner,
+                    name: entry.name,
+                    rarity: Number(entry.rank_type),
+                    type: entry.item_type === 'Character' ? 'Karakter' : 'Senjata',
+                    time: entry.time,
+                    status5050: 'auto'
+                  });
+                  importedCount++;
+                }
+              });
+              endId = list[list.length - 1].id;
+            }
+          }
+        }
+
+        saveToStorage();
+        renderAll();
+        closeActionModal('importModal');
+        showToast(`Berhasil mengimpor ${importedCount} riwayat Wish baru!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal mengambil langsung karena kebijakan CORS browser atau authkey kedaluwarsa. Gunakan CORS Proxy atau impor file JSON/CSV.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Ambil Data dari URL';
+      }
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target.result;
+        try {
+          let added = 0;
+          const existingIds = new Set(state.wishes.map(w => w.id));
+
+          if (file.name.endsWith('.json')) {
+            const parsed = JSON.parse(content);
+            // Mendukung array langsung atau format UIGF (list)
+            const list = Array.isArray(parsed) ? parsed : (parsed.list || parsed.wishes || []);
+            list.forEach((item, idx) => {
+              const id = item.id ? String(item.id) : `imp_json_${Date.now()}_${idx}`;
+              if (!existingIds.has(id)) {
+                existingIds.add(id);
+                const bannerMap = { '301': 'character', '400': 'character', '302': 'weapon', '200': 'standard', '500': 'chronicled' };
+                const rawBanner = String(item.banner || item.gacha_type || 'character');
+                const banner = BANNER_CONFIG[rawBanner] ? rawBanner : (bannerMap[rawBanner] || 'character');
+
+                state.wishes.push({
+                  id,
+                  banner,
+                  name: item.name || 'Item Tidak Dikenal',
+                  rarity: Number(item.rarity || item.rank_type || 3),
+                  type: (item.type === 'Character' || item.item_type === 'Character' || item.type === 'Karakter') ? 'Karakter' : 'Senjata',
+                  time: item.time || formatDateTime(new Date()),
+                  status5050: item.status5050 || 'auto'
+                });
+                added++;
+              }
+            });
+          } else if (file.name.endsWith('.csv')) {
+            const lines = content.split(/\r?\n/).filter(l => l.trim() !== '');
+            // Lewati header jika baris pertama mengandung kata 'name' atau 'time'
+            const startLine = lines[0].toLowerCase().includes('name') ? 1 : 0;
+            for (let i = startLine; i < lines.length; i++) {
+              const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+              if (cols.length >= 2) {
+                const [time, name, type, rarity, banner, status5050] = cols;
+                const validBanner = BANNER_CONFIG[banner] ? banner : 'character';
+                state.wishes.push({
+                  id: `imp_csv_${Date.now()}_${i}`,
+                  time: time || formatDateTime(new Date()),
+                  name: name || 'Unknown Item',
+                  type: type || 'Senjata',
+                  rarity: Number(rarity) || 3,
+                  banner: validBanner,
+                  status5050: status5050 || 'auto'
+                });
+                added++;
+              }
+            }
+          }
+
+          saveToStorage();
+          renderAll();
+          closeActionModal('importModal');
+          showToast(`Berhasil mengimpor ${added} catatan Wish dari file ${file.name}!`, 'success');
+        } catch (err) {
+          showToast('Format file tidak valid atau rusak.', 'error');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function exportData(format) {
+      if (state.wishes.length === 0) {
+        showToast('Tidak ada data riwayat Wish untuk diekspor.', 'error');
+        return;
+      }
+
+      let content = '';
+      let mimeType = '';
+      let filename = '';
+
+      if (format === 'json') {
+        content = JSON.stringify(state.wishes, null, 2);
+        mimeType = 'application/json';
+        filename = `teyvat-wish-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      } else {
+        const headers = ['time', 'name', 'type', 'rarity', 'banner', 'status5050'];
+        const rows = state.wishes.map(w =>
+          [w.time, `"${w.name.replace(/"/g, '""')}"`, w.type, w.rarity, w.banner, w.status5050 || ''].join(',')
+        );
+        content = [headers.join(','), ...rows].join('\n');
+        mimeType = 'text/csv;charset=utf-8;';
+        filename = `teyvat-wish-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      }
+
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`File ${filename} berhasil diunduh!`, 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // INPUT MANUAL WISH (SATUAN & MULTI-PULL) & MANAJEMEN DATA
+    // -------------------------------------------------------------------------
+    function switchManualMode(mode) {
+      const btnSingle = document.getElementById('manMode-single');
+      const btnMulti = document.getElementById('manMode-multi');
+      const formSingle = document.getElementById('singleWishForm');
+      const formMulti = document.getElementById('multiWishForm');
+
+      if (mode === 'single') {
+        btnSingle.className = 'flex-1 py-1.5 rounded-lg bg-teyvat-gold text-teyvat-bg transition';
+        btnMulti.className = 'flex-1 py-1.5 rounded-lg text-slate-300 hover:text-white transition';
+        formSingle.classList.remove('hidden');
+        formMulti.classList.add('hidden');
+      } else {
+        btnMulti.className = 'flex-1 py-1.5 rounded-lg bg-teyvat-gold text-teyvat-bg transition';
+        btnSingle.className = 'flex-1 py-1.5 rounded-lg text-slate-300 hover:text-white transition';
+        formMulti.classList.remove('hidden');
+        formSingle.classList.add('hidden');
+      }
+    }
+
+    function toggleStatus5050Field() {
+      const rarity = document.getElementById('manRarity').value;
+      const wrapper = document.getElementById('manStatus5050Wrapper');
+      if (rarity === '5') {
+        wrapper.classList.remove('hidden');
+        document.getElementById('manType').value = 'Karakter';
+      } else {
+        wrapper.classList.add('hidden');
+      }
+    }
+
+    function handleSingleWishSubmit(e) {
+      e.preventDefault();
+      const banner = document.getElementById('manBanner').value;
+      const rarity = Number(document.getElementById('manRarity').value);
+      const name = document.getElementById('manName').value.trim();
+      const type = document.getElementById('manType').value;
+      const rawTime = document.getElementById('manTime').value;
+      const status5050 = rarity === 5 ? document.getElementById('manStatus5050').value : '';
+
+      const timeStr = rawTime ? rawTime.replace('T', ' ') + ':00' : formatDateTime(new Date());
+
+      state.wishes.push({
+        id: `man_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        banner,
+        name,
+        rarity,
+        type,
+        time: timeStr,
+        status5050
+      });
+
+      state.activeBanner = banner;
+      saveToStorage();
+      renderAll();
+      closeActionModal('manualModal');
+      document.getElementById('manName').value = '';
+      showToast(`Berhasil menambahkan ${name} (${rarity}★) ke ${BANNER_CONFIG[banner].name}!`, 'success');
+    }
+
+    function handleMultiWishSubmit(e) {
+      e.preventDefault();
+      const banner = document.getElementById('multiBanner').value;
+      const filler3Count = Math.max(0, parseInt(document.getElementById('multiFiller3Count').value, 10) || 0);
+      const rawLines = document.getElementById('multiItemsList').value
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(l => l !== '');
+
+      const now = new Date();
+      let stepSec = 0;
+
+      // Tambahkan pull Bintang 3 terlebih dahulu
+      for (let i = 0; i < filler3Count; i++) {
+        const d = new Date(now.getTime() + (stepSec++) * 1000);
+        const w3 = SAMPLE_3_STARS[i % SAMPLE_3_STARS.length];
+        state.wishes.push({
+          id: `multi3_${Date.now()}_${i}`,
+          banner,
+          name: w3,
+          rarity: 3,
+          type: 'Senjata',
+          time: formatDateTime(d),
+          status5050: ''
+        });
+      }
+
+      // Tambahkan item 4★ / 5★ yang ditulis pengguna
+      rawLines.forEach((line, idx) => {
+        const parts = line.split('|').map(p => p.trim());
+        const name = parts[0] || 'Item Baru';
+        const rarity = [3, 4, 5].includes(Number(parts[1])) ? Number(parts[1]) : 4;
+        const type = parts[2] || (rarity === 5 ? 'Karakter' : 'Senjata');
+        const status5050 = rarity === 5 ? (parts[3] || 'auto') : '';
+        const d = new Date(now.getTime() + (stepSec++) * 1000);
+
+        state.wishes.push({
+          id: `multiSp_${Date.now()}_${idx}`,
+          banner,
+          name,
+          rarity,
+          type,
+          time: formatDateTime(d),
+          status5050
+        });
+      });
+
+      const totalAdded = filler3Count + rawLines.length;
+      if (totalAdded === 0) {
+        showToast('Masukkan minimal 1 pull untuk ditambahkan.', 'error');
+        return;
+      }
+
+      state.activeBanner = banner;
+      saveToStorage();
+      renderAll();
+      closeActionModal('manualModal');
+      document.getElementById('multiItemsList').value = '';
+      showToast(`Berhasil menambahkan ${totalAdded} pull sekaligus!`, 'success');
+    }
+
+    function deleteSingleWish(id) {
+      state.wishes = state.wishes.filter(w => w.id !== id);
+      saveToStorage();
+      renderAll();
+      showToast('Satu catatan Wish telah dihapus.', 'info');
+    }
+
+    function promptLoadSampleData() {
+      showConfirmModal(
+        'Muat Data Contoh?',
+        'Tindakan ini akan mengganti data riwayat saat ini dengan data simulasi contoh untuk mencoba seluruh fitur analitik.',
+        () => {
+          state.wishes = generateRealisticSampleData();
+          state.currentPage = 1;
+          saveToStorage();
+          renderAll();
+          showToast('Data contoh berhasil dimuat ulang!', 'success');
+        }
+      );
+    }
+
+    function promptClearAllData() {
+      showConfirmModal(
+        'Hapus Semua Riwayat Wish?',
+        'Seluruh catatan Wish di semua banner akan dihapus secara permanen dari browser ini. Pastikan Anda sudah mengekspor cadangan jika diperlukan.',
+        () => {
+          state.wishes = [];
+          state.currentPage = 1;
+          saveToStorage();
+          renderAll();
+          showToast('Semua data riwayat Wish telah dikosongkan.', 'info');
+        }
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // UTILITAS MODAL, TOAST, & FORMATTER
+    // -------------------------------------------------------------------------
+    function openActionModal(modalId) {
+      const el = document.getElementById(modalId);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      if (modalId === 'manualModal') {
+        setDefaultDateTimeInput();
+      }
+    }
+
+    function closeActionModal(modalId) {
+      const el = document.getElementById(modalId);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function showConfirmModal(title, message, onConfirm) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const okBtn = document.getElementById('confirmOkBtn');
+
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-emerald-950/95 border-emerald-400/50 text-emerald-200',
+        error: 'bg-rose-950/95 border-rose-400/50 text-rose-200',
+        info: 'bg-teyvat-card/95 border-teyvat-gold/50 text-teyvat-goldLight'
+      };
+
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs font-medium backdrop-blur-md transition-all transform translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3600);
+    }
+
+    function setDefaultDateTimeInput() {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      const isoLocal = now.toISOString().slice(0, 16);
+      const input = document.getElementById('manTime');
+      if (input) input.value = isoLocal;
+    }
+
+    function formatDateTime(dateObj) {
+      const pad = (n) => String(n).padStart(2, '0');
+      return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())} ${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}:${pad(dateObj.getSeconds())}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
